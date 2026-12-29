@@ -615,6 +615,7 @@ public class MainMasterDetailVC: UIViewController, WKScriptMessageHandler, WKNav
     var swipeMode: SwipeMode = .scenario
     var swipeViewId: String? = nil
     var urlModeBoundaryBackCount: Int? = nil
+    var urlSwipeEnabled: Bool? = nil
 
     func enterUrlSwipeMode() {
         urlModeBoundaryBackCount = nil
@@ -632,6 +633,7 @@ public class MainMasterDetailVC: UIViewController, WKScriptMessageHandler, WKNav
 
     func urlModeShouldBlockBackGesture() -> Bool {
         guard swipeMode == .urlBounded else { return false }
+        if let enabled = urlSwipeEnabled { return !enabled }
         guard let boundary = urlModeBoundaryBackCount else { return true }
         return webView.backForwardList.backList.count <= boundary
     }
@@ -713,8 +715,8 @@ public class MainMasterDetailVC: UIViewController, WKScriptMessageHandler, WKNav
     }
 
     fileprivate func loadWebvviewUrl(_ notificationPayload: [AnyHashable : Any]?) -> Bool {
-        if let actionJson = notificationPayload?[NotiConstants.actionJson], let actionBody = actionJson as? String, let action = try? JSONSerialization.jsonObject(with: actionBody.data(using: .utf8)!, options: []) as? [String:String] {
-            if let linkParm = action["linkParam"] {
+        if let actionJson = notificationPayload?[NotiConstants.actionJson], let actionBody = actionJson as? String, let action = try? JSONSerialization.jsonObject(with: actionBody.data(using: .utf8)!, options: []) as? [String:Any] {
+            if let linkParm = action["linkParam"] as? String {
                 if let url = URL(string: "https://app.flextudio.com/?\(linkParm)") {
                     webView.load(URLRequest(url: url))
                     return true
@@ -1483,6 +1485,7 @@ public class MainMasterDetailVC: UIViewController, WKScriptMessageHandler, WKNav
                         let viewChanged = view != swipeViewId
                         swipeMode = mode
                         swipeViewId = view
+                        urlSwipeEnabled = mode == .urlBounded ? param?["enabled"] as? Bool : nil
                         if mode.usesNativeHistory {
                             if mode != previous || viewChanged { enterUrlSwipeMode() }
                         } else if previous.usesNativeHistory {
